@@ -1,0 +1,20 @@
+name: Kubernetes assistant CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - run: docker build -t ai-kubernetes-troubleshooter:local .
+      - name: Container health smoke test
+        run: |
+          docker run -d --name triage -p 127.0.0.1:8501:8501 ai-kubernetes-troubleshooter:local
+          trap 'docker logs triage; docker rm -f triage' EXIT
+          curl --fail --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:8501/_stcore/health
