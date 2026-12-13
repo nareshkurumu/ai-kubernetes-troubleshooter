@@ -2,6 +2,20 @@
 
 A portfolio lab by Naresh Kurumu combining Kubernetes pod-state diagnostics, local machine learning and explainable incident triage. No external AI API, cluster credentials, or automated remediation required.
 
+## v1.1 — Evidence-first troubleshooting
+
+Inspired by feedback from Feres BARBECHE on LinkedIn: inspect Last State and previous logs before current logs when investigating restart loops. The dashboard and JSON export now preserve per-container current/previous state, reason, exit code, signal and finish time, and display ranked investigation steps.
+
+| Exit code | Interpretation |
+| --- | --- |
+| 0 | Successful completion; repeated clean exits may indicate a workload lifecycle mismatch |
+| 1 | General failure; inspect previous logs |
+| 137 | Possible SIGKILL; only an explicit OOMKilled reason establishes that Kubernetes reported OOMKilled |
+| 143 | Possible SIGTERM; investigate shutdown and rollout events |
+| 139 | Possible SIGSEGV |
+
+Exit codes are evidence, not definitive RCA. Historical termination is not necessarily an active incident. Previous logs may be unavailable. No commands are executed automatically.
+
 ## Architecture
 ```mermaid
 flowchart TD
