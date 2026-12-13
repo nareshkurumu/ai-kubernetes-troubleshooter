@@ -6,7 +6,7 @@ from analyzer import parse_pods, analyze
 
 st.set_page_config(page_title='Kubernetes Triage Assistant', layout='wide', page_icon='🔎')
 st.title('Kubernetes Troubleshooting Assistant')
-st.caption('Offline ML + explainable rules | Portfolio lab')
+st.caption('v1.1 | Offline ML + explainable rules | Portfolio lab')
 st.warning('Synthetic or sanitized pod snapshots only. Suggestions are hypotheses, not confirmed root causes. No cluster connection or remediation. Do not upload secret values or sensitive infrastructure data.')
 upload = st.file_uploader('Upload sanitized Pod / PodList JSON (max 1 MB)', type=['json'])
 try:
@@ -27,6 +27,13 @@ st.bar_chart(df.category.value_counts())
 selected = st.multiselect('Severity', ['warning','info'], default=['warning','info'])
 filtered = df[df.severity.isin(selected)]
 st.dataframe(filtered, hide_index=True, use_container_width=True)
+for row in filtered.to_dict(orient='records'):
+    with st.expander(f"{row['namespace']}/{row['pod']} — {row['category']}"):
+        st.write('Current and previous container states')
+        st.json(row['container_diagnostics'])
+        st.write('Prioritized investigation')
+        for step in row['prioritized_recommendations']:
+            st.write(f"{step['priority']}. {step['container'] or 'Pod'}: {step['action']}")
 st.caption('Anomaly score: negative Isolation Forest decision function; not a probability. Rules can identify historical termination reasons even when a pod is currently healthy.')
 st.download_button('Export filtered report (JSON)', filtered.to_json(orient='records', indent=2), 'triage.json', 'application/json')
 st.subheader('Read-only investigation examples')
